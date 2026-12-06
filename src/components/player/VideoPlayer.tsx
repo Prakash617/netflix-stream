@@ -110,7 +110,31 @@ export function VideoPlayer({ content, initialEpisodeId }: VideoPlayerProps) {
     return null;
   }, [activeEpisode, episodes, catalog, content]);
 
-  const streamUrl = activeEpisode ? activeEpisode.videoUrl : content.videoUrl;
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const rawStreamUrl = activeEpisode ? activeEpisode.videoUrl : content.videoUrl;
+
+  // Fetch signed URL from R2 proxy API when source changes
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchSignedUrl() {
+      try {
+        const res = await fetch(`/api/video/sign?key=${encodeURIComponent(rawStreamUrl)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setSignedUrl(data.url);
+        } else {
+          // Fall back to raw URL (works for public URLs like truefilesize CDN)
+          if (!cancelled) setSignedUrl(rawStreamUrl);
+        }
+      } catch {
+        if (!cancelled) setSignedUrl(rawStreamUrl);
+      }
+    }
+    fetchSignedUrl();
+    return () => { cancelled = true; };
+  }, [rawStreamUrl]);
+
+  const streamUrl = signedUrl ?? rawStreamUrl;
   const introStart =
     activeEpisode?.introStartSeconds ?? content.introStartSeconds ?? 5;
   const introEnd =
