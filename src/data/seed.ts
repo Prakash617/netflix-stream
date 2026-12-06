@@ -1,28 +1,17 @@
 import type { ContentItem } from "@/types";
 
 export const SAMPLE_VIDEOS = {
-  bigBuckBunny:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-  elephantsDream:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-  sintel:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-  tearsOfSteel:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
-  biggerBlazes:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-  biggerEscapes:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-  biggerFun:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
-  biggerJoyrides:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
-  biggerMeltdowns:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
-  subaru:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",
-  bullrun:
-    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+  bigBuckBunny: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
+  elephantsDream: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
+  sintel: "https://cdn.truefilesize.com/mp4/sample-100mb.mp4",
+  tearsOfSteel: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
+  biggerBlazes: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
+  biggerEscapes: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
+  biggerFun: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
+  biggerJoyrides: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
+  biggerMeltdowns: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
+  subaru: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
+  bullrun: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
 };
 
 export const GENRES = [
