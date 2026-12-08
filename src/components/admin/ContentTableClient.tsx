@@ -29,27 +29,50 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ContentForm } from "@/components/admin/ContentForm";
+import { VideoUploadPanel } from "@/components/admin/VideoUploadPanel";
 import { useToast } from "@/hooks/use-toast";
-import type { ContentItem } from "@/types";
+import type { ContentItem, UploadedVideo } from "@/types";
 
 interface ContentTableClientProps {
   initialItems: ContentItem[];
+  initialVideos: UploadedVideo[];
 }
 
-export function ContentTableClient({ initialItems }: ContentTableClientProps) {
+export function ContentTableClient({
+  initialItems,
+  initialVideos,
+}: ContentTableClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const hydrateSession = useStreamStore((s) => s.hydrateSession);
 
   const [items, setItems] = useState<ContentItem[]>(initialItems);
+  const [videos, setVideos] = useState<UploadedVideo[]>(initialVideos);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "series">("all");
   const [flagFilter, setFlagFilter] = useState<
     "all" | "featured" | "trending" | "top10"
   >("all");
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [prefilledVideoUrl, setPrefilledVideoUrl] = useState<string | undefined>(
+    undefined
+  );
+  const [modalFormKey, setModalFormKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<ContentItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const handleVideoUploaded = (uploaded: UploadedVideo) => {
+    setVideos((prev) => [
+      uploaded,
+      ...prev.filter((v) => v.url !== uploaded.url),
+    ]);
+  };
+
+  const handleOpenAddModal = (videoUrl?: string) => {
+    setPrefilledVideoUrl(videoUrl);
+    setModalFormKey((k) => k + 1);
+    setAddModalOpen(true);
+  };
 
   const castSuggestions = useMemo(() => {
     const set = new Set<string>();
@@ -140,7 +163,7 @@ export function ContentTableClient({ initialItems }: ContentTableClientProps) {
           </Button>
           <Button
             type="button"
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => handleOpenAddModal()}
             className="bg-[#e50914] hover:bg-[#f6121d] text-white font-semibold"
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -148,6 +171,13 @@ export function ContentTableClient({ initialItems }: ContentTableClientProps) {
           </Button>
         </div>
       </div>
+
+      {/* Upload Video Section */}
+      <VideoUploadPanel
+        videos={videos}
+        onVideoUploaded={handleVideoUploaded}
+        onUseVideo={(video) => handleOpenAddModal(video.url)}
+      />
 
       {/* Filters Toolbar */}
       <Card className="bg-[#141414] border-white/10">
@@ -380,13 +410,21 @@ export function ContentTableClient({ initialItems }: ContentTableClientProps) {
             </DialogDescription>
           </DialogHeader>
           <ContentForm
+            key={modalFormKey}
             mode="create"
             compact
+            initialVideoUrl={prefilledVideoUrl}
+            availableVideos={videos}
             castSuggestions={castSuggestions}
-            onCancel={() => setAddModalOpen(false)}
+            onVideoUploaded={handleVideoUploaded}
+            onCancel={() => {
+              setAddModalOpen(false);
+              setPrefilledVideoUrl(undefined);
+            }}
             onSuccess={(created) => {
               setItems((prev) => [created, ...prev]);
               setAddModalOpen(false);
+              setPrefilledVideoUrl(undefined);
               router.refresh();
             }}
           />

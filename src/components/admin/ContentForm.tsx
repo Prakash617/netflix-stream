@@ -1,16 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Film, Loader2, Plus, Save, Tv, X } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Film,
+  FileVideo,
+  FolderOpen,
+  Loader2,
+  Plus,
+  Save,
+  Tv,
+  Upload,
+  X,
+} from "lucide-react";
 import { GENRES, SAMPLE_VIDEOS } from "@/data/seed";
-import { cn } from "@/lib/utils";
+import { cn, formatFileSize } from "@/lib/utils";
+import {
+  isClientValidMp4,
+  uploadVideoFile,
+} from "@/lib/video-upload-client";
 import { useStreamStore } from "@/store/useStreamStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import type { ContentItem, ContentType, MaturityRating } from "@/types";
+import type {
+  ContentItem,
+  ContentType,
+  MaturityRating,
+  UploadedVideo,
+} from "@/types";
 
 const MATURITY_RATINGS: MaturityRating[] = [
   "G",
@@ -32,8 +53,11 @@ const SAMPLE_VIDEO_OPTIONS = [
 interface ContentFormProps {
   mode: "create" | "edit";
   initialData?: ContentItem;
+  initialVideoUrl?: string;
+  availableVideos?: UploadedVideo[];
   castSuggestions?: string[];
   onSuccess?: (item: ContentItem) => void;
+  onVideoUploaded?: (video: UploadedVideo) => void;
   onCancel?: () => void;
   compact?: boolean;
 }
@@ -87,8 +111,11 @@ function ToggleRow({
 export function ContentForm({
   mode,
   initialData,
+  initialVideoUrl,
+  availableVideos,
   castSuggestions = [],
   onSuccess,
+  onVideoUploaded,
   onCancel,
   compact = false,
 }: ContentFormProps) {
@@ -111,8 +138,98 @@ export function ContentForm({
       "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=85"
   );
   const [videoUrl, setVideoUrl] = useState(
-    initialData?.videoUrl ?? SAMPLE_VIDEOS.tearsOfSteel
+    initialData?.videoUrl ?? initialVideoUrl ?? SAMPLE_VIDEOS.tearsOfSteel
   );
+  const [videos, setVideos] = useState<UploadedVideo[]>(availableVideos ?? []);
+  const [videoSourceMode, setVideoSourceMode] = useState<"select" | "upload">(
+    "select"
+  );
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (availableVideos) {
+      setVideos(availableVideos);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/admin/upload")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { videos?: UploadedVideo[] } | null) => {
+        if (!cancelled && data && Array.isArray(data.videos)) {
+          setVideos(data.videos);
+        }
+      })
+      .catch(() => {
+        // Ignore background fetch failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [availableVideos]);
+
+  const handleVideoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError("");
+    setUploadSuccess("");
+    const file = e.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedVideoFile(null);
+      return;
+    }
+    if (!isClientValidMp4(file)) {
+      setSelectedVideoFile(null);
+      setUploadError("Please select a valid MP4 video file (.mp4).");
+      return;
+    }
+    setSelectedVideoFile(file);
+  };
+
+  const handleUploadNewVideo = async () => {
+    if (!selectedVideoFile) {
+      setUploadError("Please choose an MP4 file first.");
+      return;
+    }
+    setUploadError("");
+    setUploadSuccess("");
+    setUploadingVideo(true);
+    setUploadProgress(0);
+
+    try {
+      const uploaded = await uploadVideoFile(selectedVideoFile, (pct) => {
+        setUploadProgress(pct);
+      });
+      setVideos((prev) => [
+        uploaded,
+        ...prev.filter((item) => item.url !== uploaded.url),
+      ]);
+      setVideoUrl(uploaded.url);
+      setUploadSuccess(`Uploaded "${uploaded.filename}" and set as Video URL.`);
+      setSelectedVideoFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      onVideoUploaded?.(uploaded);
+      toast({
+        title: "Video uploaded",
+        description: `${uploaded.filename} (${formatFileSize(uploaded.size)}) is ready to use.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to upload video.";
+      setUploadError(message);
+      toast({
+        title: "Upload failed",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
   const [genres, setGenres] = useState<string[]>(
     initialData?.genres ?? ["Drama"]
   );
@@ -463,29 +580,180 @@ export function ContentForm({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-zinc-300" htmlFor="cf-video">
-            Video URL
-          </label>
-          <Input
-            id="cf-video"
-            value={videoUrl}
-            onChange={(e) => setVideoUrl(e.target.value)}
-            placeholder="https://cdn.truefilesize.com/mp4/sample-5mb.mp4"
-            className="bg-[#0a0a0c] border-white/10 text-white"
-          />
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] text-zinc-500 mr-1">Sample presets:</span>
-            {SAMPLE_VIDEO_OPTIONS.map((opt) => (
+        {/* Video Source */}
+        <div className="rounded-lg border border-white/10 bg-[#0a0a0c] p-4 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                <FileVideo className="h-3.5 w-3.5 text-[#e50914]" />
+                Video Source
+              </h3>
+              <p className="text-[11px] text-zinc-500 mt-0.5">
+                Choose an uploaded MP4 from the server or upload a new file to populate Video URL.
+              </p>
+            </div>
+
+            <div className="inline-flex rounded-md border border-white/10 bg-[#141414] p-0.5 self-start sm:self-auto">
               <button
-                key={opt.label}
                 type="button"
-                onClick={() => setVideoUrl(opt.url)}
-                className="rounded border border-white/10 bg-[#0a0a0c] px-2 py-0.5 text-[11px] text-zinc-300 hover:border-[#e50914]/50 hover:text-white transition-colors"
+                onClick={() => setVideoSourceMode("select")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                  videoSourceMode === "select"
+                    ? "bg-[#e50914] text-white"
+                    : "text-zinc-400 hover:text-white"
+                )}
               >
-                {opt.label}
+                <FolderOpen className="h-3.5 w-3.5" />
+                Select Uploaded
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setVideoSourceMode("upload")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                  videoSourceMode === "upload"
+                    ? "bg-[#e50914] text-white"
+                    : "text-zinc-400 hover:text-white"
+                )}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Upload New
+              </button>
+            </div>
+          </div>
+
+          {videoSourceMode === "select" ? (
+            <div className="space-y-2">
+              <label
+                className="text-xs font-medium text-zinc-300"
+                htmlFor="cf-video-select"
+              >
+                Uploaded Videos ({videos.length} available in public/videos/)
+              </label>
+              <select
+                id="cf-video-select"
+                value={
+                  videos.some((v) => v.url === videoUrl) ? videoUrl : ""
+                }
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setVideoUrl(e.target.value);
+                  }
+                }}
+                className="flex h-10 w-full rounded-md border border-white/10 bg-[#141414] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914]"
+              >
+                <option value="">
+                  {videos.length > 0
+                    ? "— Choose a video from public/videos/ —"
+                    : "No uploaded MP4 files found"}
+                </option>
+                {videos.map((video) => (
+                  <option key={video.url} value={video.url}>
+                    {video.filename} ({formatFileSize(video.size)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <input
+                  ref={fileInputRef}
+                  id="cf-video-file"
+                  type="file"
+                  accept=".mp4,video/mp4"
+                  disabled={uploadingVideo}
+                  onChange={handleVideoFileChange}
+                  className="block w-full text-xs text-zinc-300 file:mr-3 file:rounded-md file:border file:border-white/10 file:bg-[#141414] file:px-3 file:py-2 file:text-xs file:font-medium file:text-white hover:file:bg-white/10 cursor-pointer disabled:opacity-50"
+                />
+                <Button
+                  type="button"
+                  disabled={!selectedVideoFile || uploadingVideo}
+                  onClick={handleUploadNewVideo}
+                  className="bg-[#e50914] hover:bg-[#f6121d] text-white font-semibold shrink-0"
+                >
+                  {uploadingVideo ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Uploading {uploadProgress}%
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload MP4
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {selectedVideoFile && !uploadingVideo && (
+                <p className="text-xs text-zinc-400">
+                  Selected:{" "}
+                  <span className="text-white font-medium">
+                    {selectedVideoFile.name}
+                  </span>{" "}
+                  ({formatFileSize(selectedVideoFile.size)})
+                </p>
+              )}
+
+              {uploadingVideo && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-zinc-400">
+                    <span>Uploading video to public/videos/...</span>
+                    <span className="font-mono text-white">{uploadProgress}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full bg-[#e50914] transition-all duration-150"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {uploadError && (
+                <p className="text-xs text-red-400">{uploadError}</p>
+              )}
+
+              {uploadSuccess && (
+                <p className="flex items-center gap-1.5 text-xs text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  {uploadSuccess}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-1.5 pt-2 border-t border-white/10">
+            <label
+              className="text-xs font-medium text-zinc-300"
+              htmlFor="cf-video"
+            >
+              Video URL
+            </label>
+            <Input
+              id="cf-video"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="/videos/sample-5mb.mp4"
+              className="bg-[#141414] border-white/10 text-white font-mono text-xs"
+            />
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] text-zinc-500 mr-1">
+                Sample presets:
+              </span>
+              {SAMPLE_VIDEO_OPTIONS.map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setVideoUrl(opt.url)}
+                  className="rounded border border-white/10 bg-[#141414] px-2 py-0.5 text-[11px] text-zinc-300 hover:border-[#e50914]/50 hover:text-white transition-colors"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

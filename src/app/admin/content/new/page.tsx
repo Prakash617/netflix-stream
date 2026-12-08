@@ -1,15 +1,28 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getAllContent } from "@/lib/store";
+import { listPublicVideos } from "@/lib/video-upload";
 import { ContentForm } from "@/components/admin/ContentForm";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminNewContentPage() {
+interface NewContentPageProps {
+  searchParams?: { videoUrl?: string };
+}
+
+export default function AdminNewContentPage({
+  searchParams,
+}: NewContentPageProps) {
   const catalog = getAllContent();
+  const availableVideos = listPublicVideos();
   const castSuggestions = Array.from(
     new Set(catalog.flatMap((item) => item.cast))
   );
+  const initialVideoUrl =
+    typeof searchParams?.videoUrl === "string" &&
+    searchParams.videoUrl.trim().length > 0
+      ? searchParams.videoUrl.trim()
+      : undefined;
 
   return (
     <div className="space-y-6">
@@ -29,7 +42,12 @@ export default function AdminNewContentPage() {
         </p>
       </div>
 
-      <ContentForm mode="create" castSuggestions={castSuggestions} />
+      <ContentForm
+        mode="create"
+        initialVideoUrl={initialVideoUrl}
+        availableVideos={availableVideos}
+        castSuggestions={castSuggestions}
+      />
     </div>
   );
 }

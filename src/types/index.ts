@@ -112,6 +112,13 @@ export interface GenreStat {
   watchCount: number;
 }
 
+export interface UploadedVideo {
+  filename: string;
+  url: string;
+  size: number;
+  uploadedAt: string;
+}
+
 export interface AdminStats {
   totalContent: number;
   moviesCount: number;

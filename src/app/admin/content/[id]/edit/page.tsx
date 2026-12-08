@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getAllContent, getContentById } from "@/lib/store";
+import { listPublicVideos } from "@/lib/video-upload";
 import { ContentForm } from "@/components/admin/ContentForm";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default function AdminEditContentPage({ params }: EditContentPageProps) {
   }
 
   const catalog = getAllContent();
+  const availableVideos = listPublicVideos();
   const castSuggestions = Array.from(
     new Set(catalog.flatMap((entry) => entry.cast))
   );
@@ -42,6 +44,7 @@ export default function AdminEditContentPage({ params }: EditContentPageProps) {
       <ContentForm
         mode="edit"
         initialData={item}
+        availableVideos={availableVideos}
         castSuggestions={castSuggestions}
       />
     </div>
