@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SEED_CONTENT } from "@/data/seed";
 import { getSessionFromCookies } from "@/lib/auth";
-import { getUserWatchlist, toggleUserWatchlist } from "@/lib/store";
+import {
+  getAllContent,
+  getContentById,
+  getUserWatchlist,
+  toggleUserWatchlist,
+} from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = getSessionFromCookies();
   const ids = getUserWatchlist(session?.userId);
+  const catalog = getAllContent();
   const items = ids
-    .map((id) => SEED_CONTENT.find((c) => c.id === id))
+    .map((id) => catalog.find((c) => c.id === id))
     .filter(Boolean);
 
   return NextResponse.json({ watchlist: ids, items });
@@ -30,7 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const exists = SEED_CONTENT.some((c) => c.id === body.contentId);
+    const exists = Boolean(getContentById(body.contentId));
     if (!exists) {
       return NextResponse.json(
         { error: "Invalid contentId" },

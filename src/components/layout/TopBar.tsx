@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Search,
+  Shield,
   Sparkles,
   User,
   UserPlus,
@@ -200,6 +201,14 @@ export function TopBar() {
                 Top 10 Charts
               </Link>
             </DropdownMenuItem>
+            {user?.email.toLowerCase() === "admin@streamflix.io" && (
+              <DropdownMenuItem asChild className="focus:bg-white/10 cursor-pointer">
+                <Link href="/admin">
+                  <Shield className="mr-2 h-4 w-4 text-[#e50914]" />
+                  Admin Dashboard
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator className="bg-white/10" />
             {user ? (
               <DropdownMenuItem

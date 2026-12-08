@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SEED_CONTENT } from "@/data/seed";
 import { getSessionFromCookies } from "@/lib/auth";
 import {
+  getAllContent,
+  getContentById,
   getUserWatchHistory,
   removeUserWatchHistory,
   upsertUserWatchHistory,
@@ -12,9 +13,10 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = getSessionFromCookies();
   const history = getUserWatchHistory(session?.userId);
+  const catalog = getAllContent();
   const items = history
     .map((entry) => {
-      const content = SEED_CONTENT.find((c) => c.id === entry.contentId);
+      const content = catalog.find((c) => c.id === entry.contentId);
       if (!content) return null;
       return { ...entry, content };
     })
@@ -40,7 +42,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const exists = SEED_CONTENT.some((c) => c.id === body.contentId);
+    const exists = Boolean(getContentById(body.contentId));
     if (!exists) {
       return NextResponse.json(
         { error: "Invalid contentId" },

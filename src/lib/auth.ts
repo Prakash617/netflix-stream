@@ -2,9 +2,15 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "streamflix_session";
+export const ADMIN_EMAIL = "admin@streamflix.io";
 
 const AUTH_SECRET =
   process.env.AUTH_SECRET || "streamflix-dev-secret-key-change-in-production";
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === ADMIN_EMAIL;
+}
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -71,4 +77,12 @@ export function getSessionFromCookies(): SessionPayload | null {
   const cookieStore = cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);
+}
+
+export function getAdminSession(): SessionPayload | null {
+  const session = getSessionFromCookies();
+  if (!session || !isAdminEmail(session.email)) {
+    return null;
+  }
+  return session;
 }

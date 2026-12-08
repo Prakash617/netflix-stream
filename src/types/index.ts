@@ -70,3 +70,66 @@ export interface StoredUser extends UserProfile {
 export type VideoQuality = "Auto" | "720p" | "1080p" | "4K";
 
 export type PlaybackSpeed = 0.5 | 0.75 | 1 | 1.25 | 1.5 | 2;
+
+export interface AdminUserSummary extends UserProfile {
+  watchlistCount: number;
+  watchHistoryCount: number;
+  isAdmin: boolean;
+}
+
+export interface AdminActivityItem {
+  id: string;
+  type: "watch" | "user_joined" | "content_created" | "content_updated" | "content_deleted";
+  title: string;
+  subtitle: string;
+  timestamp: string;
+}
+
+export interface MostWatchedItem {
+  contentId: string;
+  title: string;
+  slug: string;
+  type: ContentType;
+  posterUrl: string;
+  genres: string[];
+  watchCount: number;
+  uniqueViewers: number;
+  avgProgressPercent: number;
+  totalWatchSeconds: number;
+  watchlistSaves: number;
+}
+
+export interface ProgressBucket {
+  label: string;
+  range: string;
+  count: number;
+  percent: number;
+}
+
+export interface GenreStat {
+  genre: string;
+  contentCount: number;
+  watchCount: number;
+}
+
+export interface AdminStats {
+  totalContent: number;
+  moviesCount: number;
+  seriesCount: number;
+  featuredCount: number;
+  trendingCount: number;
+  newReleaseCount: number;
+  top10Count: number;
+  totalUsers: number;
+  ultraHdUsers: number;
+  standardUsers: number;
+  totalWatchlistItems: number;
+  totalWatchHistoryEntries: number;
+  uniqueTitlesWatched: number;
+  avgCompletionPercent: number;
+  totalWatchSeconds: number;
+  recentActivity: AdminActivityItem[];
+  mostWatchedContent: MostWatchedItem[];
+  progressDistribution: ProgressBucket[];
+  genreStats: GenreStat[];
+}

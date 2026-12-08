@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
-import { SEED_CONTENT } from "@/data/seed";
+import { getContentById } from "@/lib/store";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
+
+export const dynamic = "force-dynamic";
 
 interface WatchPageProps {
   params: { id: string };
@@ -8,9 +10,7 @@ interface WatchPageProps {
 }
 
 export default function WatchPage({ params, searchParams }: WatchPageProps) {
-  const content = SEED_CONTENT.find(
-    (item) => item.id === params.id || item.slug === params.id
-  );
+  const content = getContentById(params.id);
 
   if (!content) {
     notFound();

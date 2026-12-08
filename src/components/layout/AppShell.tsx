@@ -18,6 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isPlayerRoute = pathname.startsWith("/watch/");
   const isAuthRoute = pathname === "/login" || pathname === "/register";
+  const isAdminRoute = pathname.startsWith("/admin");
 
   if (isPlayerRoute) {
     return (
@@ -28,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isAuthRoute) {
+  if (isAuthRoute || isAdminRoute) {
     return (
       <div className="min-h-screen bg-[#0a0a0c] text-white">
         {children}

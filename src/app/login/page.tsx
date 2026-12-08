@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2, Shield, Sparkles } from "lucide-react";
 import { useStreamStore } from "@/store/useStreamStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const getRedirectTarget = (signedInEmail: string) => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("redirect");
+      if (next && next.startsWith("/") && !next.startsWith("//")) {
+        return next;
+      }
+    }
+    return signedInEmail.trim().toLowerCase() === "admin@streamflix.io"
+      ? "/admin"
+      : "/";
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +49,8 @@ export default function LoginPage() {
       title: "Welcome back!",
       description: "Your watchlist and progress have been loaded.",
     });
-    router.push("/");
+    router.push(getRedirectTarget(email));
+    router.refresh();
   };
 
   const handleDemoFill = async () => {
@@ -52,8 +66,28 @@ export default function LoginPage() {
         description: "Demo account active.",
       });
       router.push("/");
+      router.refresh();
     } else {
       setError(res.error || "Demo login failed.");
+    }
+  };
+
+  const handleAdminFill = async () => {
+    setEmail("admin@streamflix.io");
+    setPassword("admin1234");
+    setError("");
+    setSubmitting(true);
+    const res = await login("admin@streamflix.io", "admin1234");
+    setSubmitting(false);
+    if (res.ok) {
+      toast({
+        title: "Signed in as StreamFlix Admin",
+        description: "Opening admin dashboard.",
+      });
+      router.push("/admin");
+      router.refresh();
+    } else {
+      setError(res.error || "Admin login failed.");
     }
   };
 
@@ -158,6 +192,17 @@ export default function LoginPage() {
             >
               <Sparkles className="mr-2 h-4 w-4 text-[#e50914]" />
               Sign In with Demo Account (demo@streamflix.io)
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting}
+              onClick={handleAdminFill}
+              className="w-full bg-transparent hover:bg-[#e50914]/15 text-zinc-200 hover:text-white border border-white/10"
+            >
+              <Shield className="mr-2 h-4 w-4 text-[#e50914]" />
+              Sign In as Admin (admin@streamflix.io)
             </Button>
 
             <p className="pt-2 text-center text-xs text-zinc-400">

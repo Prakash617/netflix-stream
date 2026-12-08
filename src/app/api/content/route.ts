@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GENRES, SEED_CONTENT } from "@/data/seed";
+import { GENRES } from "@/data/seed";
+import { getAllContent } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const featured = searchParams.get("featured");
   const sort = searchParams.get("sort") || "relevance";
 
-  let items = [...SEED_CONTENT];
+  let items = getAllContent();
 
   if (query) {
     items = items.filter((item) => {
