@@ -1,17 +1,17 @@
 import type { ContentItem } from "@/types";
 
 export const SAMPLE_VIDEOS = {
-  bigBuckBunny: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
-  elephantsDream: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
-  sintel: "https://cdn.truefilesize.com/mp4/sample-100mb.mp4",
-  tearsOfSteel: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
-  biggerBlazes: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
-  biggerEscapes: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
-  biggerFun: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
-  biggerJoyrides: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
-  biggerMeltdowns: "https://cdn.truefilesize.com/mp4/sample-30mb.mp4",
-  subaru: "https://cdn.truefilesize.com/mp4/sample-5mb.mp4",
-  bullrun: "https://cdn.truefilesize.com/mp4/sample-10mb.mp4",
+  bigBuckBunny: "/videos/sample-10mb.mp4",
+  elephantsDream: "/videos/sample-30mb.mp4",
+  sintel: "/videos/sample-30mb.mp4",
+  tearsOfSteel: "/videos/sample-5mb.mp4",
+  biggerBlazes: "/videos/sample-10mb.mp4",
+  biggerEscapes: "/videos/sample-30mb.mp4",
+  biggerFun: "/videos/sample-5mb.mp4",
+  biggerJoyrides: "/videos/sample-10mb.mp4",
+  biggerMeltdowns: "/videos/sample-30mb.mp4",
+  subaru: "/videos/sample-5mb.mp4",
+  bullrun: "/videos/sample-10mb.mp4",
 };
 
 export const GENRES = [
